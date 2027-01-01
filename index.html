@@ -1187,8 +1187,11 @@ function reset(){run++;waits=[];use=[];D=null;hush();miedo=0;susT=30;G={osc:.64,
 function show(id){for(const i of['menu','pause','end'])$(i).hidden=i!==id;$('hud').hidden=!!id;$('touch').hidden=!!id||!isTouch}
 function lock(){if(isTouch)return;try{const r=$('c').requestPointerLock();r&&r.catch&&r.catch(()=>{})}catch(e){}}
 function start(s){s=s&&s.v?s:null;audio();reset();if(s)carga(s);mode='play';show();lock();night(s?s.n:0)}
-function sigue(){const s=lee();$('cont').hidden=!s;$('play').classList.toggle('dos',!!s);$('play').textContent=s?'Empezar de nuevo':'Empezar turno';if(s)$('cont').textContent='Continuar a las '+HORA[s.n]}
-$('cont').onclick=()=>start(lee());
+/* enlace directo a una hora de la noche: #hora-2-20 */
+function salto(){const m=/^#hora-(\d)-(\d\d)$/.exec(location.hash),n=m?HORA.indexOf(m[1]+':'+m[2]):0;return n>0?{v:1,n,clock:Math.max(0,m[1]*60+ +m[2]-10),stock:[...stock],caj:[],lleva:null,G:{cash:60,good:Math.min(11,n>>1),orders:1,rest:1,toss:1}}:null}
+addEventListener('hashchange',()=>{if(mode==='menu'&&!$('play').disabled)sigue()});
+function sigue(){const s=salto()||lee();$('cont').hidden=!s;$('play').classList.toggle('dos',!!s);$('play').textContent=s?'Empezar de nuevo':'Empezar turno';if(s)$('cont').textContent='Continuar a las '+HORA[s.n]}
+$('cont').onclick=()=>{const s=salto();if(s)try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}start(s||lee())};
 function menu(){reset();sigue();mode='menu';show('menu');try{document.exitPointerLock()}catch(e){}}
 function pause(){if(mode!=='play')return;mode='pause';for(const k in keys)keys[k]=false;{const s=lee();$('pS').textContent=s?'Guardado a las '+HORA[s.n]+'. Si sales, continúas desde ahí.':'Todavía no hay nada guardado. La partida se guarda después de la primera llamada y las normas.'}show('pause');if(AC)AC.suspend();try{document.exitPointerLock()}catch(e){}}
 function resume(){if(mode!=='pause')return;mode='play';show();audio();if(!G.paper)lock()}
