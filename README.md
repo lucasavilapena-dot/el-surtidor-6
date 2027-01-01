@@ -21,7 +21,11 @@ Se juega en el navegador, en ordenador o móvil. No hay que instalar nada. La pr
 
 En el móvil, los controles salen en la pantalla.
 
-**Aviso:** hay sustos, gritos y luces que parpadean. La partida no se guarda.
+## Guardado
+
+La partida se guarda sola varias veces durante la noche. Para seguir, pulsa **Continuar** en el menú. Se guarda en tu navegador, así que no pasa de un dispositivo a otro.
+
+**Aviso:** hay sustos, gritos y luces que parpadean.
 
 ## Créditos
 

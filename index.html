@@ -29,6 +29,7 @@ button:hover{background:#e9ece8;color:#101616}
 #menu nav{display:grid;justify-items:start}
 #menu nav button{border:0;background:none;padding:6px 0;min-height:48px;font:600 clamp(24px,3vw,30px)/1.1 var(--tit);text-align:left;color:#c6cdc9;text-shadow:var(--sh)}
 #menu nav button:hover:not(:disabled),#menu nav button[aria-expanded=true]{color:#fff;background:none}
+#menu nav #cont{color:#fff;font-size:clamp(32px,4.2vw,44px);font-weight:800}#menu nav #cont:hover{color:#ff6a50}#menu nav #play.dos{font-size:clamp(24px,3vw,30px);font-weight:600;color:#c6cdc9}#sv{position:absolute;left:20px;bottom:18px;font-size:15px;font-weight:500;color:#c3cbc7;text-shadow:var(--sh);opacity:0;transition:opacity .5s}#sv.on{opacity:1}
 #menu nav #play{color:#fff;font-size:clamp(32px,4.2vw,44px);font-weight:800}
 #menu nav #play:hover:not(:disabled){color:#ff6a50}#menu nav button:disabled{color:var(--dim);cursor:default}
 .pan{padding:4px 0 12px;max-width:520px;font-size:16px;text-shadow:var(--sh)}
@@ -101,19 +102,20 @@ button:hover{background:#e9ece8;color:#101616}
     <p>Paco</p>
     <button id="pOk">Entendido</button></div></div>
   <div id="pc" hidden><div><header>Pedidos<button id="pX">Cerrar</button></header><div id="pL"></div><footer><span id="pT"></span><button id="pGo">Pedir</button></footer></div></div>
+  <div id="sv" role="status"></div>
   <div id="fade"></div>
 </div>
 <div id="touch" hidden><div id="stick"><i></i></div><button id="tUse">Usar</button><button id="tLight">Linterna</button><button id="tPause" aria-label="Pausa">II</button></div>
 <div id="menu" class="screen"><div>
   <h1><span>El surtidor</span><b>6</b></h1>
-  <nav><button id="play" disabled>Cargando…</button>
+  <nav><button id="cont" hidden></button><button id="play" disabled>Cargando…</button>
   <button id="bA" aria-expanded="false" aria-controls="pA">Ajustes</button>
   <div class="pan" id="pA" hidden><div class="set"><label>Volumen<input type="range" id="vol" min="0" max="100" value="70"></label><label>Sensibilidad<input type="range" id="sens" min="20" max="200" value="100"></label><label>Gráficos<select id="qual"><option value="auto">Auto</option><option value="alta">Alta</option><option value="baja">Rápido</option></select></label></div></div>
   <button id="bC" aria-expanded="false" aria-controls="pC">Controles</button>
   <div class="pan" id="pC" hidden><p id="keys"><b>WASD</b> moverse, <b>ratón</b> mirar, <b>E</b> o <b>clic</b> usar (mantén para reponer o fregar), <b>1 a 6</b> responder, <b>F</b> linterna, <b>P</b> pausa.</p><p class="cred">Lluvia: alex36917 (CC BY). Tormenta: Digifish music (CC BY). Viento: felix.blume (CC0). Otros sonidos: Media Cut Workbench y Sonic Pi (CC0), Minetest, Ubuntu Touch y GCompris (CC BY-SA), Freedoom (BSD), recortados y mezclados. Voces sintéticas hechas con Supertonic. Cuerpos: MakeHuman (CC0). Modelos y escaneos: Poly Haven y ambientCG (CC0). Materiales: licencia PolyForm Shield 1.0.0, https://polyformproject.org/licenses/shield/1.0.0.</p></div></nav>
-  <p class="k">Con auriculares da más miedo. Hay sustos, gritos y luces que parpadean. No se guarda la partida.</p>
+  <p class="k">Con auriculares da más miedo. Hay sustos, gritos y luces que parpadean. La partida se guarda sola en este navegador.</p>
 </div></div>
-<div id="pause" class="screen" hidden><div><h2>Pausa</h2><button id="resume">Volver al turno</button><button id="quit" class="b">Dejar el trabajo</button></div></div>
+<div id="pause" class="screen" hidden><div><h2>Pausa</h2><p id="pS" class="k"></p><button id="resume">Volver al turno</button><button id="quit" class="b">Dejar el trabajo</button></div></div>
 <div id="end" class="screen" hidden><div><h2 id="eT"></h2><p id="eP"></p><p id="eS" class="k"></p><button id="again">Otro turno</button><button id="toMenu" class="b">Menú</button></div></div>
 <script src="three.min.js"></script>
 <script src="hum.js"></script>
@@ -951,9 +953,11 @@ function pcDraw(){const L=$('pL');L.textContent='';let n=0,t=0;PRD.forEach((p,k)
   $('pT').textContent=G.truck?'El camión ya está en camino':n?n+(n>1?' cajas: ':' caja: ')+t+' €'+(t>G.cash?' (Paco te fía)':''):'Máximo 4 cajas por viaje';$('pGo').disabled=!n||!!G.truck;$('pGo').style.opacity=$('pGo').disabled?.45:1}
 function pcOpen(){if(G.paper)return;S.click();$('pc').hidden=false;pcDraw();G.paper=()=>{$('pc').hidden=true;G.paper=null};if(!isTouch)try{document.exitPointerLock()}catch(e){}}
 function order(l){if(G.truck||!l.length)return;for(const k of l)G.cash-=boxCost(PRD[k]);money();G.truck=1;G.orders++;cartO=PRD.map(()=>0);delivery(l)}
-async function delivery(l){vload('jenaro');const J=LN.jenaro,H=N.jenaro,dr=(a,b,s,e)=>{const t0=time;return until(()=>{const k=clamp((time-t0)/s,0,1);truck.position.x=a+(b-a)*(e?1-(1-k)**2:k*k);return k>=1})};await wait(1);say('Jenaro, por teléfono',J.tel[(G.orders-1)%3],null,'jenaro');await wait(8);
+/* una caja en el patio; con a=1 la descarga Jenaro del camión */
+function caja(k,i,a){const m=cardBox(PRD[k]),id='caja'+(G.bn++),e=v3(5.75+(i%2)*.55,(i>>1)*.345,-9.75),q=qy(rnd(-.12,.12));boxG0.add(m);if(a)mv(m,[v3(5.9,1.2,-12.6),v3(5.8,1.5,-11.4),v3(e.x,e.y+.35,e.z),e],.8,()=>S.card(e),q);else{m.position.copy(e);m.quaternion.copy(q)}const at=e.clone();at.y+=.25;G.boxes++;G.caj.push(k);act(id,at,2,'Coger la caja de '+PRD[k].n,()=>{unact(id);boxG0.remove(m);G.boxes--;G.caj.splice(G.caj.indexOf(k),1);S.card();P.carry='box';P.box=k;P.left=BOXN;P.op=0;openBox(k);restock(k)},0,()=>!P.carry,1)}
+async function delivery(l){G.cam=[...l];vload('jenaro');const J=LN.jenaro,H=N.jenaro,dr=(a,b,s,e)=>{const t0=time;return until(()=>{const k=clamp((time-t0)/s,0,1);truck.position.x=a+(b-a)*(e?1-(1-k)**2:k*k);return k>=1})};await wait(1);say('Jenaro, por teléfono',J.tel[(G.orders-1)%3],null,'jenaro');await wait(8);
   truck.visible=true;truck.position.set(34,0,-14.4);S.truck({x:8,z:-14});await dr(34,8.6,4.2,1);S.horn(truck.position);await wait(.7);place(H,5.4,-13,0);H.nm='Jenaro';
-  for(let i=0;i<l.length;i++){const k=l[i],m=cardBox(PRD[k]),id='caja'+(G.bn++),e=v3(5.75+(i%2)*.55,(i>>1)*.345,-9.75);boxG0.add(m);H.reach=.6;mv(m,[v3(5.9,1.2,-12.6),v3(5.8,1.5,-11.4),v3(e.x,e.y+.35,e.z),e],.8,()=>S.card(e),qy(rnd(-.12,.12)));const at=e.clone();at.y+=.25;G.boxes++;act(id,at,2,'Coger la caja de '+PRD[k].n,()=>{unact(id);boxG0.remove(m);G.boxes--;S.card();P.carry='box';P.box=k;P.left=BOXN;P.op=0;openBox(k);restock(k)},0,()=>!P.carry,1);await wait(.6)}
+  for(let i=0;i<l.length;i++){const k=l[i];H.reach=.6;caja(k,i,1);G.cam.splice(G.cam.indexOf(k),1);await wait(.6)}
   G.here=1;say('Jenaro',J.here[(G.orders-1)%3],H,'jenaro');await wait(5);H.want=1.2;go(H,[[8,-13.2]],1.4);await wait(2.2);H.g.visible=false;S.back(truck.position);S.truck({x:9,z:-14});await dr(8.6,36,4.5,0);truck.visible=false;G.truck=0;G.here=0}
 const boxG0=new T.Group();scene.add(boxG0);
 /* la caja abierta enseña lo que queda dentro */
@@ -1053,60 +1057,121 @@ const BY=(c,o)=>{c.talk=chat(c,o);return c};
 async function bolsa(){ // la bolsa de basura del almacén
   if(P.carry)await until(()=>!P.carry);bagA.visible=true;goal('Coge la bolsa de basura del almacén, junto a la puerta del patio');await once('bolsa',v3(bagA.position.x,.35,bagA.position.z),2,'Coger la bolsa',0,()=>!P.carry);P.carry='bag';bagA.visible=false;S.card();goal('Sal al patio y tírala al contenedor');
   await once('tirarb',v3(-.6,1.3,-11),2.6,'Tirar la bolsa');P.carry=null;S.bin(v3(-.6,1,-10.6));S.card(v3(-.6,1,-10.6))}
-async function night(){
-  ++run;const B=LN.paco;await wait(2.2);
+/* ---------- partida guardada: un punto al empezar cada tramo de la noche ---------- */
+const SAVE='surtidor6-partida',HORA=['0:00','0:20','0:40','0:55','1:10','1:25','1:45','2:05','2:20','2:35','2:50','3:00','3:10','3:30','3:50','4:05','4:25','4:40','4:55','5:10','5:30'],CAMPOS=['cash','bad','good','susto','tip','orders','rest','toss','fun','caught','miss','left','sold','dani','wcN','wcF'];
+let svT=0;
+function lee(){try{const s=JSON.parse(localStorage[SAVE]);return s&&s.v===1&&s.n>0&&HORA[s.n]&&s.stock.length===PRD.length&&s.stock.every(x=>x>=0&&x<=CAP)&&isFinite(s.G.cash)?s:null}catch(e){return null}}
+function borra(){try{localStorage.removeItem(SAVE)}catch(e){}}
+function guarda(n,n0){if(!n||n===n0)return;const s={v:1,n,clock:clockTo,stock:[...stock],G:{},caj:[...G.caj,...G.cam],lleva:P.carry==='box'?[P.box,P.left]:P.carry==='empty'?[-1,0]:null};for(const k of CAMPOS)s.G[k]=G[k];
+  try{localStorage[SAVE]=JSON.stringify(s);$('sv').textContent='Partida guardada';$('sv').classList.add('on');clearTimeout(svT);svT=setTimeout(()=>$('sv').classList.remove('on'),2600)}catch(e){}}
+/* deja el mundo como estaba en ese punto */
+function carga(s){const n=s.n;for(const k of CAMPOS)if(s.G[k]!==undefined)G[k]=s.G[k];s.stock.forEach((x,k)=>setS(k,x));clock=clockTo=s.clock;s.caj.forEach((k,i)=>caja(k,i));
+  if(s.lleva){const[k,l]=s.lleva;if(k>=0&&l>0){P.carry='box';P.box=k;P.left=l;P.op=0;openBox(k);inside.children.forEach((o,i)=>o.visible=i<l);restock(k)}else{if(k>=0)G.rest++;P.carry='empty';toss()}}
+  miedo=n>=12?3:n>=9?2:n>=3?1:0;G.osc=[.64,.5,.38,.29][miedo];susT=12;
+  if(n>=6)stain.visible=false;
+  if(n>=9){bagA.visible=false;G.yp=[0,1,1];G.dl0=0;G.dl1=G.dl2=1;G.lenta=.86;vload('rulas');vload('yoli')}
+  if(n>=12){wcDoor.visible=false;wcBrick.visible=true}
+  if(n===15){G.yp=[0,1,0];G.sola=1;G.lenta=.34;place(N.yoli,2.75,-9.95,0);N.yoli.dance=0;N.yoli.look=false}
+  if(n>=16){G.yp=[0,0,0];G.muda=1;G.lenta=.3;G.cerr=1;lever.position.y=1.45}
+  vload('paco');if(n>=10)vload('normal');money()}
+async function night(n0=0){
+  ++run;const B=LN.paco,XN='Desconocido';let A;await wait(2.2);
+  const rules=v3(5.98,1.6,2.9),rd=r=>()=>{$('paper').hidden=false;G.paper=()=>{$('paper').hidden=true;G.paper=null;r&&r()};if(!isTouch)try{document.exitPointerLock()}catch(e){}};
+  if(n0)act('normas',rules,2.4,'Leer las normas',rd(),0,null,1);
+  if(n0<1){
   goal('Coge el móvil de la tienda, en el mostrador');await phoneCall(B.one);
-  goal('Lee las normas de la pared');const rules=v3(5.98,1.6,2.9),rd=r=>()=>{$('paper').hidden=false;G.paper=()=>{$('paper').hidden=true;G.paper=null;r&&r()};if(!isTouch)try{document.exitPointerLock()}catch(e){}};await new Promise(r=>act('normas',rules,2.4,'Leer las normas',rd(r)));act('normas',rules,2.4,'Leer las normas',rd(),0,null,1);
-  goal('');hour(0,20);await wait(3);let A=LN.amparo;
+  goal('Lee las normas de la pared');await new Promise(r=>act('normas',rules,2.4,'Leer las normas',rd(r)));act('normas',rules,2.4,'Leer las normas',rd(),0,null,1);
+}
+  if(n0<=1){guarda(1,n0);
+  goal('');hour(0,20);await wait(3);A=LN.amparo;
   await customer(N.amparo,BY({who:'Amparo',v:'amparo',car:'#7d2f2a',see:'una señora con vestido de flores y bolso',buy:[[0,14,A.b1[0]],[4,1,A.b2[0]]],boss:B.bAmparo},['Hasta las seis','Es un trabajo tranquilo','Gracias por preguntar']));
+}
+  if(n0<=2){guarda(2,n0);
   hour(0,40);await wait(1);if(!stock[0]){await phoneCall(B.tuna);
     goal('Pide atún en el ordenador, detrás del mostrador');await until(()=>G.orders>0);goal('Espera al camión en el patio, saliendo por el almacén');await until(()=>P.z<-9.3);vload('chispas');vload('yoli');vload('rulas');await wait(1.2);await talk(DN[0],LN.chispas.meet,N.chispas,'chispas');await talk(DN[1],LN.yoli.meet,N.yoli,'yoli');await until(()=>G.boxes>0||G.rest>0);goal('Coge una caja y llévala a su estantería');await until(()=>G.rest>0);goal('');await until(()=>G.toss>0);await wait(1.5)}
+}
+  if(n0<=3){guarda(3,n0);
   hour(0,55);miedo=1;susT=16;await wait(2);A=LN.rafa;
   await customer(N.rafa,BY({who:'Rafa',v:'rafa',from:[-9,17],see:'un hombre con la corbata en la cabeza, agarrado al marco de la puerta',extra:'¿Cuánto has bebido?',buy:[[9,5,A.b1[0]],[2,4,A.b2[0]],[7,6,A.b3[0]]],boss:B.bRafa},['Sí, estoy bien','No mucho','Vete a dormir, anda']));
+}
+  if(n0<=4){guarda(4,n0);
   hour(1,10);await wait(2);A=LN.toni;
   await customer(N.toni,BY({who:'Toni',v:'toni',from:[13,14],see:'un hombre desnudo metido en una caja de mudanza',extra:'¿Dónde está tu ropa?',buy:[[6,8,A.b1[0]],[2,4,A.b2[0]]],boss:B.bToni},['Toma, un delantal de la tienda','Aquí no vendemos ropa','Perdona, es que la caja...']));
+}
+  if(n0<=5){guarda(5,n0);
   hour(1,25);await wait(2);
   // fregar: aquí deja de tener gracia
   goal('Hay una mancha entre las estanterías. Coge la fregona, junto al almacén');await once('mop',v3(2.45,.8,-3.9),2,'Coger la fregona',0,()=>!P.carry);P.carry='mop';S.wet(v3(2.45,0,-3.9));goal('Friega la mancha');
   await once('stain',v3(-2.6,.1,-.4),2.1,'Fregar (mantén)',3);stain.visible=false;S.wet();goal('');G.quieto=1;await wait(1.4);await flick(3);
   for(let i=0;i<12;i++){const f=feet[i];f.visible=true;const k=i/11;f.position.set(-2.5+Math.sin(k*3)*.15+(i%2?.12:-.12),.008,2.9-k*2.9);f.rotation.z=(i%2?-.1:.1);S.wet(f.position);await wait(.5-k*.18)}
   await wait(.7);S.breath(v3(P.x,1.6,P.z+.6),1);await wait(1.6);S.sting();jolt(.25);await talk('',['Son huellas de pies descalzos. Vienen hacia ti.','No hay nadie.']);await flick(4);feet.forEach(f=>f.visible=false);P.carry=null;G.quieto=0;susT=14;await wait(2.5);
+}
+  if(n0<=6){guarda(6,n0);
   hour(1,45);await wait(1);A=LN.lola;
   await customer(N.lola,BY({who:'Lola',v:'lola',car:'#e4e4e0',see:'una mujer con traje de buzo, gafas y aletas',extra:'¿Se bucea de noche?',buy:[[7,6,A.b1[0]],[4,3,A.b2[0]],[8,4,A.b3[0]]],boss:B.bLola},['Cuéntamelo','Prefiero no saberlo']));
+}
+  if(n0<=7){guarda(7,n0);
   hour(2,5);await wait(2);A=LN.genaro;
   await customer(N.genaro,BY({who:'Genaro',v:'genaro',car:'#2f6a45',see:'un hombre muy grande con gafas de sol',extra:'¿Por qué llevas gafas de sol?',buy:[[5,6,A.b1[0]],[2,8,A.b2[0]],[6,10,A.b3[0]]],boss:B.bGenaro},['Te lo prometo','¿Y si es un cliente?','Me estás asustando']));
+}
+  if(n0<=8){guarda(8,n0);
   hour(2,20);await wait(2);
   // en el patio ya solo quedan dos
   await phoneCall(B.basura);G.yp=[0,1,1];G.dl0=G.dl1=G.dl2=0;vload('yoli');vload('rulas');await bolsa();await wait(1);const q2=await ask('','',['¿Dónde está el Chispas?','¿No erais tres?']);await talk(DN[1],LN.yoli.dos,N.yoli,'yoli');await talk(DN[2],LN.rulas.dos,N.rulas,'rulas');N.rulas.dance=0;N.yoli.dance=0;N.rulas.look=N.yoli.look=true;for(const H of[N.yoli,N.rulas])H.want=Math.atan2(P.x-H.pos.x,P.z-H.pos.z);G.lenta=.86;miedo=2;susT=16;await wait(3.2);N.yoli.dance=2;N.rulas.dance=3;G.dl1=G.dl2=1;goal('Vuelve dentro');await until(()=>P.z>-5);goal('');
+}
+  if(n0<=9){guarda(9,n0);
   hour(2,35);await wait(3);
   // el surtidor que sobra
   await phoneCall(B.pumps);G.out=true;goal('Sal por la puerta principal y cuenta los surtidores');await until(()=>P.z>8);G.quieto=1;await wait(.6);
   pump6.visible=true;G.p6=1;place(N.normal,11.6,14.6,-1.6);S.power();await wait(1.2);await talk('',['Al otro lado se ha encendido un surtidor.','Uno, dos, tres, cuatro, cinco…']);await until(()=>{const a=v3(12-P.x,0,15-P.z).normalize();return -Math.sin(P.yaw)*a.x-Math.cos(P.yaw)*a.z>.9||time>G.t6});
   await talk('','…seis.');await wait(1.3);S.hit();G.p6=0;pump6.visible=false;N.normal.g.visible=false;jolt(.3);place(N.normal,4.6,2.4,-1.57);N.normal.pose=0;goal('Vuelve dentro');
   await until(()=>P.z<11.5&&P.x>-7);await talk('','Hay alguien detrás del mostrador.');await until(()=>P.z<7.6);await flick(5);N.normal.g.visible=false;await until(()=>P.z<4.3);G.out=false;goal('');S.slam(v3(4,1,-5));await talk('','No hay nadie. La caja está abierta y hay seis euros de más.');G.cash+=6;money();G.quieto=0;susT=10;hour(2,50);await wait(6);
-  const XN='Desconocido';await customer(N.normal,{who:XN,v:'normal',see:'',from:[12,17],extra:'¿Dónde tienes el coche?',after:['Te despiertas en el suelo, detrás de la caja. Ha pasado una hora.','No salía en la cámara. Lo ponía en las normas.']});
+}
+  if(n0<=10){guarda(10,n0);
+  await customer(N.normal,{who:XN,v:'normal',see:'',from:[12,17],extra:'¿Dónde tienes el coche?',after:['Te despiertas en el suelo, detrás de la caja. Ha pasado una hora.','No salía en la cámara. Lo ponía en las normas.']});
+}
+  if(n0<=11){guarda(11,n0);
   // el baño
   G.quieto=1;const st=v3(-2.19,1.2,-7.5),BA=LN.banyo;vload('banyo');S.knock(st,3);await wait(1.8);S.knock(st,3);goal('Se oyen golpes en el baño, al fondo a la izquierda');await once('wc',st,2.4,'Llamar a la puerta',0,()=>P.z<-5.2);S.knock(st,2);await wait(1);await talk('Tercer váter',BA.hi,null,'banyo');const wc=await ask('','',['Pasarle papel por debajo','¿Cuánto llevas ahí?','Irte sin hacer ruido']);await talk('Tercer váter',BA.r[wc],null,'banyo');
-  goal('');G.ring=1;await wait(.6);goal('Suena el móvil del mostrador');await phoneCall(B.wc);wcDoor.visible=false;wcBrick.visible=true;S.slam({x:-3,z:-7});goal('Mira el baño');await until(()=>P.z<-5.5&&P.x<-1.7);await wait(.5);S.sting();jolt(.3);await wait(1.2);await talk('','Ahora solo hay pared. Los azulejos están tibios.');place(N.normal,-2.9,-7.1,0);N.normal.g.visible=false;G.mir=1;S.knock(st,1);await wait(1.2);await talk('Al otro lado',BA.end,null,'banyo');goal('');until(()=>P.z>-4.6).then(()=>{G.mir=0;G.quieto=0;miedo=3;susT=8;G.sustoP=1;abre('bano',0,1)});hour(3,10);await wait(4);A=LN.novia;
+  goal('');G.ring=1;await wait(.6);goal('Suena el móvil del mostrador');await phoneCall(B.wc);wcDoor.visible=false;wcBrick.visible=true;S.slam({x:-3,z:-7});goal('Mira el baño');await until(()=>P.z<-5.5&&P.x<-1.7);await wait(.5);S.sting();jolt(.3);await wait(1.2);await talk('','Ahora solo hay pared. Los azulejos están tibios.');place(N.normal,-2.9,-7.1,0);N.normal.g.visible=false;G.mir=1;S.knock(st,1);await wait(1.2);await talk('Al otro lado',BA.end,null,'banyo');goal('');until(()=>P.z>-4.6).then(()=>{G.mir=0;G.quieto=0;miedo=3;susT=8;G.sustoP=1;abre('bano',0,1)});}
+  if(n0<=12){guarda(12,n0);
+hour(3,10);await wait(4);A=LN.novia;
   await customer(N.novia,BY({who:'Vane',v:'novia',from:[-13,16],see:'una chica vestida de novia, empapada, mirando hacia atrás',extra:'¿Estás bien?',buy:[[2,8,A.b1[0],A.n1[0]],[1,10,A.b2[0]],[11,5,A.b3[0]]],pay:'tarjeta',boss:B.bNovia},['¿Quién ha cambiado?','¿Te refieres a tu marido?','La gente no cambia']));
-  if(!N.otra.g.visible)fantasma(-3,13.4,Math.PI,{ver:.6,max:14});hour(3,30);await wait(5);
+  if(!N.otra.g.visible)fantasma(-3,13.4,Math.PI,{ver:.6,max:14});}
+  if(n0<=13){guarda(13,n0);
+hour(3,30);await wait(5);
   await customer(N.paco2,{who:'Paco',v:'paco2',see:'',from:[-14,18],extra:'Llamar a Paco por teléfono',after:['Suena el móvil. Es Paco, desde Benidorm. Pregunta por qué lloras.','Solo hay un Paco. Lo ponía en las normas.']});
+}
+  if(n0<=14){guarda(14,n0);
   hour(3,50);await wait(4);
   // solo queda una, de cara a la pared
   G.yp=[0,1,0];G.sola=1;G.lenta=.52;place(N.yoli,1.0,-9.95+(-.0),0);N.yoli.pos.set(2.75,0,-9.95);N.yoli.yaw=N.yoli.want=0;N.yoli.dance=0;N.yoli.look=false;vload('yoli');goal('La música del patio suena cada vez más despacio. Ve a mirar');await until(()=>P.z<-9.4);G.quieto=1;N.yoli.dance=2;N.yoli.dy=0;await wait(1);goal('Habla con la Yoli');
   await once('sola',v3(2.75,1.4,-9.95),2.6,'Hablar con la Yoli',0,()=>!P.carry);await talk(DN[1],LN.yoli.sola[0],N.yoli,'yoli');await wait(.6);await talk(DN[1],LN.yoli.sola[1],N.yoli,'yoli');S.slam({x:4,z:-5});await wait(1.4);await talk(DN[1],LN.yoli.sola[2],N.yoli,'yoli');N.yoli.dance=0;G.lenta=.34;goal('Vuelve a la caja');await until(()=>P.z>-5);G.quieto=0;hour(4,5);await until(()=>P.x>2.5&&P.z>-2);goal('');await wait(3);
+}
+  if(n0<=15){guarda(15,n0);
   // apagón
   S.power();S.thunder(.95);lights(false);blackout=true;jolt(.3);G.lenta=.3;goal(isTouch?'Se ha ido la luz. Enciende la linterna y sube el diferencial en el almacén':'Se ha ido la luz. Linterna con la F. El diferencial está en el almacén');
   await wait(3);S.step({x:-3,z:0},1);await wait(.7);S.step({x:-2,z:1},1);await until(()=>P.z<-3.2&&P.x>1.6);S.fall(v3(-2,1,0));wait(1.5).then(()=>S.breath(atras(1.2),1));place(N.normal,-.35,1.8,2.4);await once('luz',v3(2.15,1.4,-6.3),2.1,'Subir el diferencial (mantén)',2);S.on();lever.position.y=1.45;place(N.normal,4,-5.75,Math.PI);vload('normal');
   await until(()=>{const a=v3(N.normal.pos.x-P.x,0,N.normal.pos.z-P.z).normalize();return -Math.sin(P.yaw)*a.x-Math.cos(P.yaw)*a.z>.72});S.hit();jolt(.8);await wait(.35);blackout=false;lights(true);await talk(XN,LN.normal.light,N.normal,'normal');await flick(6);lights(false);await wait(.7);N.normal.g.visible=false;lights(true);
   // y en el patio no queda nadie
-  G.muda=1;G.yp=[0,0,0];G.sola=0;await wait(1.6);await talk('','La música del patio ha parado.');goal('Cierra con llave la puerta del patio');G.quieto=1;await once('cierra',v3(4.32,1.1,-9),1.9,'Echar la llave',0,()=>P.z>-8.75);G.po.patio=0;G.pv.patio=5;S.shut(v3(4.3,1,-9));G.cerr=1;wait(3).then(()=>{G.tiembla='patio';S.knock(v3(4.3,1,-9),5);wait(1.6).then(()=>G.tiembla=0)});await wait(1.1);for(let i=0;i<5;i++){S.roof({x:3+i*.3,z:-8+i*.2},i,.9);await wait(.5)}vload('rulas');await wait(.7);await talk('Encima del techo',LN.rulas.techo,null,'rulas');goal('Vuelve a la caja');miedo=3;susT=9;G.quieto=0;await until(()=>P.x>3.5&&P.z>-.2);goal('');hour(4,25);await wait(5);A=LN.pollo;
+  G.muda=1;G.yp=[0,0,0];G.sola=0;await wait(1.6);await talk('','La música del patio ha parado.');goal('Cierra con llave la puerta del patio');G.quieto=1;await once('cierra',v3(4.32,1.1,-9),1.9,'Echar la llave',0,()=>P.z>-8.75);G.po.patio=0;G.pv.patio=5;S.shut(v3(4.3,1,-9));G.cerr=1;wait(3).then(()=>{G.tiembla='patio';S.knock(v3(4.3,1,-9),5);wait(1.6).then(()=>G.tiembla=0)});await wait(1.1);for(let i=0;i<5;i++){S.roof({x:3+i*.3,z:-8+i*.2},i,.9);await wait(.5)}vload('rulas');await wait(.7);await talk('Encima del techo',LN.rulas.techo,null,'rulas');goal('Vuelve a la caja');miedo=3;susT=9;G.quieto=0;await until(()=>P.x>3.5&&P.z>-.2);goal('');}
+  if(n0<=16){guarda(16,n0);
+hour(4,25);await wait(5);A=LN.pollo;
   await customer(N.pollo,BY({who:'El del disfraz',v:'pollo',from:[-12,17],see:'alguien con un disfraz de pollo, muy quieto',extra:'¿Te puedes quitar la cabeza?',buy:[[1,12,A.b1[0],A.n1[0]],[10,4,A.b2[0]],[0,6,A.b3[0]]],boss:B.bPollo},['Sí, se te ve','No veo nada','Es solo un disfraz']));
-  hour(4,40);await wait(4);G.quieto=1;goal('Suena el móvil');await phoneCall(B.solo);goal('');await wait(1.2);await carrera();G.quieto=0;susT=14;hour(4,55);await wait(6);
+}
+  if(n0<=17){guarda(17,n0);
+  hour(4,40);await wait(4);G.quieto=1;goal('Suena el móvil');await phoneCall(B.solo);goal('');await wait(1.2);await carrera();G.quieto=0;susT=14;}
+  if(n0<=18){guarda(18,n0);
+hour(4,55);await wait(6);
   await customer(N.amparo2,{who:'Amparo',v:'amparo2',see:'',from:[13,16],extra:'¿De qué hablamos antes?',after:['Amparo se lleva catorce latas y una caja de pilas. No al revés.','Tienes la mejilla mojada.']});
+}
+  if(n0<=19){guarda(19,n0);
   hour(5,10);await wait(4);
   G.dani=await customer(N.dani,BY({who:'Dani',v:'dani',car:'#c7a02a',see:'un repartidor con casco que mira hacia atrás todo el rato',extra:'Quítate el casco',boss:B.bDani},['Claro, quédate','Si me ayudas a limpiar']));
+}
+  if(n0<=20){guarda(20,n0);
   hour(5,30);await wait(4);
+  }
   // el final: han venido todos, también los del patio
   G.fin=1;if(G.gh){G.gh.H.g.visible=false;G.gh=null}goal('');for(const l of outL){l.userData.i=0;S.off();await wait(1.3)}entL.userData.off=true;canoM.color.set(0x050505);S.hit();await wait(1);
   const L=[N.normal,N.paco2,N.amparo2,N.otra],X=[.56,-1.9,-3.5,1.95];L.forEach((H,i)=>{place(H,X[i],9.5+i*.4,Math.PI);go(H,[[X[i],5.55]],.75)});DH().forEach((H,i)=>{place(H,[-5.0,3.3,4.7][i],10+i*.5,Math.PI);H.dance=0;H.face={smile:1.45,part:1,wide:.9,brup:.3};go(H,[[[-5.0,3.3,4.7][i],5.6]],.7)});entL.userData.off=false;entL.color.set(0xff5a3a);await talk(XN,LN.normal.all,N.normal,'normal');vload('chispas');await talk(DN[0],LN.chispas.end,N.chispas,'chispas');
@@ -1115,15 +1180,17 @@ async function night(){
   await until(()=>end||G.siege<=0);unact('inter2');unact('man');$('hold').hidden=true;const T7=[...L,...DH()];
   if(end==='persiana'){shutter.visible=true;G.sh=1;S.persiana(v3(0,1,5));goal('');await wait(1.2);S.knock(v3(0,1.5,5),5);await wait(1.4);S.knock(v3(-3,1.5,5),5);S.nails({x:2,z:5});await wait(2.4);await talk(XN,LN.normal.bye,N.normal,'normal');T7.forEach(H=>H.g.visible=false);hour(6,0,3);await wait(3.4);return finish('dia')}
   if(!end){S.scream();jolt(1)}else S.chime();doorO=1;S.door(v3(0,1,5));L.forEach((H,i)=>go(H,[[X[i]*.25,5.4],[X[i]*.2,4],[1.7-i*.35,2.6+(i-1.5)*.6]],1.5));DH().forEach((H,i)=>go(H,[[0,5.5],[0,4],[[-.9,.2,.9][i],3.9]],1.5));await wait(3.4);await talk(XN,LN.normal.won,N.normal,'normal');lights(false);S.scream();jolt(1);await wait(1.4);return finish('companero')}
-function finish(k){run++;waits=[];mode='end';hush();quiet(voz);try{document.exitPointerLock()}catch(e){}k==='dia'?S.win():S.power();const E={dia:['Son las seis',(G.dani?'Dani se ha quedado dormido en una silla. ':'En la entrada hay un casco y una pizza que sigue caliente. ')+'Paco abre con su llave y se queda parado en la puerta. «Perdona», dice. «¿Quién eres tú?».'],companero:['Compañero nuevo','Por la mañana, Paco te encuentra de pie en el mostrador, muy recto. Llevas toda la noche sonriendo. «Buenos días», dices. «¿De qué surtidor viene?».'],despido:['Despedido','Con tres avisos no hay más que hablar. Al salir cuentas los surtidores por última vez. Uno, dos, tres, cuatro, cinco. Alguien te saluda desde el siguiente.']}[k];$('eT').textContent=E[0];$('eP').textContent=E[1];$('eS').textContent=`Caja: ${G.cash.toFixed(2).replace('.',',')} €. Decisiones buenas: ${G.good} de 11. Avisos: ${G.bad}. Sustos: ${G.susto}. Cambios bien dados: ${G.tip}. Cajas tiradas: ${G.toss}. Bailes en el patio: ${G.fun}. Hay tres finales.`;show('end');return new Promise(()=>{})}
+function finish(k){borra();run++;waits=[];mode='end';hush();quiet(voz);try{document.exitPointerLock()}catch(e){}k==='dia'?S.win():S.power();const E={dia:['Son las seis',(G.dani?'Dani se ha quedado dormido en una silla. ':'En la entrada hay un casco y una pizza que sigue caliente. ')+'Paco abre con su llave y se queda parado en la puerta. «Perdona», dice. «¿Quién eres tú?».'],companero:['Compañero nuevo','Por la mañana, Paco te encuentra de pie en el mostrador, muy recto. Llevas toda la noche sonriendo. «Buenos días», dices. «¿De qué surtidor viene?».'],despido:['Despedido','Con tres avisos no hay más que hablar. Al salir cuentas los surtidores por última vez. Uno, dos, tres, cuatro, cinco. Alguien te saluda desde el siguiente.']}[k];$('eT').textContent=E[0];$('eP').textContent=E[1];$('eS').textContent=`Caja: ${G.cash.toFixed(2).replace('.',',')} €. Decisiones buenas: ${G.good} de 11. Avisos: ${G.bad}. Sustos: ${G.susto}. Cambios bien dados: ${G.tip}. Cajas tiradas: ${G.toss}. Bailes en el patio: ${G.fun}. Hay tres finales.`;show('end');return new Promise(()=>{})}
 
 /* ---------- bucle ---------- */
-function reset(){run++;waits=[];use=[];D=null;hush();miedo=0;susT=30;G={osc:.64,po:{patio:0,alm:0,bano:0},pv:{},sustoP:0,yp:[1,1,1],sola:0,muda:0,lenta:1,gh:null,fin:0,cash:50,bad:0,good:0,susto:0,ring:0,led:0,fog:0,p6:0,t6:1e9,sh:0,siege:0,out:false,miss:0,sold:0,tip:0,orders:0,truck:0,here:0,boxes:0,bn:0,rest:0,toss:0,fun:0,danc:0,ch:null,fogT:0,wcN:0,wcF:0,mir:0,caught:0,left:0,bill:[],tot:0};busy=false;boxG0.clear();truck.visible=false;mvs.splice(0).forEach(f=>f.o.parent&&f.o.parent.remove(f.o));PRD.forEach(p=>{p.fly=0;p.open=0});ratC=null;rat.visible=false;ratT=rnd(40,90);quiet(voz);quiet(sayV);bathT=0;sayT=0;$('say').hidden=true;$('pc').hidden=true;drawO=0;tick.userData.t=0;cartO=PRD.map(()=>0);[14,10,8,15,14,10,17,16,18,14,15,16].forEach((n,k)=>setS(k,n));pos();Object.assign(P,{x:4.6,z:2.3,yaw:Math.PI/2,pitch:0,light:false,carry:null});clock=clockTo=0;clockV=0;blackout=false;tubesOn=1;view=null;detune=0;muOn=true;doorO=doorT=0;people.forEach(H=>{H.face={...(H.o.face||{})};H.g.visible=false;H.path=[];H.scream=false;H.head.scale.setScalar(1)});car.visible=false;carL.intensity=0;pump6.visible=false;stain.visible=true;stainM.opacity=stain.userData.o;feet.forEach(f=>f.visible=false);bagT.visible=bagA.visible=true;wcDoor.visible=true;wcBrick.visible=false;shutter.visible=false;shutter.scale.y=1;lever.position.y=1.25;outL.forEach(l=>l.userData.i=26);entL.userData.off=false;entL.color.set(0xfff2d8);canoM.color.setRGB(3,3,2.6);itemsG.clear();$('paper').hidden=true;$('fade').style.opacity=0;$('hold').hidden=true;people.forEach(H=>{H.dance=0;H.fun=0;H.lean1=0;H.bk.visible=false;H.bi.clear();H.reach=0});yardActs();goal('');money()}
+function reset(){run++;waits=[];use=[];D=null;hush();miedo=0;susT=30;G={osc:.64,po:{patio:0,alm:0,bano:0},pv:{},sustoP:0,yp:[1,1,1],sola:0,muda:0,lenta:1,gh:null,fin:0,cash:50,bad:0,good:0,susto:0,ring:0,led:0,fog:0,p6:0,t6:1e9,sh:0,siege:0,out:false,miss:0,sold:0,tip:0,orders:0,truck:0,here:0,boxes:0,bn:0,caj:[],cam:[],rest:0,toss:0,fun:0,danc:0,ch:null,fogT:0,wcN:0,wcF:0,mir:0,caught:0,left:0,bill:[],tot:0};busy=false;boxG0.clear();truck.visible=false;mvs.splice(0).forEach(f=>f.o.parent&&f.o.parent.remove(f.o));PRD.forEach(p=>{p.fly=0;p.open=0});ratC=null;rat.visible=false;ratT=rnd(40,90);quiet(voz);quiet(sayV);bathT=0;sayT=0;$('say').hidden=true;$('pc').hidden=true;drawO=0;tick.userData.t=0;cartO=PRD.map(()=>0);[14,10,8,15,14,10,17,16,18,14,15,16].forEach((n,k)=>setS(k,n));pos();Object.assign(P,{x:4.6,z:2.3,yaw:Math.PI/2,pitch:0,light:false,carry:null});clock=clockTo=0;clockV=0;blackout=false;tubesOn=1;view=null;detune=0;muOn=true;doorO=doorT=0;people.forEach(H=>{H.face={...(H.o.face||{})};H.g.visible=false;H.path=[];H.scream=false;H.head.scale.setScalar(1)});car.visible=false;carL.intensity=0;pump6.visible=false;stain.visible=true;stainM.opacity=stain.userData.o;feet.forEach(f=>f.visible=false);bagT.visible=bagA.visible=true;wcDoor.visible=true;wcBrick.visible=false;shutter.visible=false;shutter.scale.y=1;lever.position.y=1.25;outL.forEach(l=>l.userData.i=26);entL.userData.off=false;entL.color.set(0xfff2d8);canoM.color.setRGB(3,3,2.6);itemsG.clear();$('paper').hidden=true;$('fade').style.opacity=0;$('hold').hidden=true;people.forEach(H=>{H.dance=0;H.fun=0;H.lean1=0;H.bk.visible=false;H.bi.clear();H.reach=0});yardActs();goal('');money()}
 function show(id){for(const i of['menu','pause','end'])$(i).hidden=i!==id;$('hud').hidden=!!id;$('touch').hidden=!!id||!isTouch}
 function lock(){if(isTouch)return;try{const r=$('c').requestPointerLock();r&&r.catch&&r.catch(()=>{})}catch(e){}}
-function start(){audio();reset();mode='play';show();lock();night()}
-function menu(){reset();mode='menu';show('menu');try{document.exitPointerLock()}catch(e){}}
-function pause(){if(mode!=='play')return;mode='pause';for(const k in keys)keys[k]=false;show('pause');if(AC)AC.suspend();try{document.exitPointerLock()}catch(e){}}
+function start(s){s=s&&s.v?s:null;audio();reset();if(s)carga(s);mode='play';show();lock();night(s?s.n:0)}
+function sigue(){const s=lee();$('cont').hidden=!s;$('play').classList.toggle('dos',!!s);$('play').textContent=s?'Empezar de nuevo':'Empezar turno';if(s)$('cont').textContent='Continuar a las '+HORA[s.n]}
+$('cont').onclick=()=>start(lee());
+function menu(){reset();sigue();mode='menu';show('menu');try{document.exitPointerLock()}catch(e){}}
+function pause(){if(mode!=='play')return;mode='pause';for(const k in keys)keys[k]=false;{const s=lee();$('pS').textContent=s?'Guardado a las '+HORA[s.n]+'. Si sales, continúas desde ahí.':'Todavía no hay nada guardado. La partida se guarda después de la primera llamada y las normas.'}show('pause');if(AC)AC.suspend();try{document.exitPointerLock()}catch(e){}}
 function resume(){if(mode!=='pause')return;mode='play';show();audio();if(!G.paper)lock()}
 function hit(x,z){const r=.27;if(x<-14||x>14||z>21)return true;if(z<-9.35){if(x<-8.6||x>10.6||z<-18.2)return true;if(truck.visible&&x>5&&z<-13)return true}else if(z<5.3&&Math.abs(x)>5.95)return true;for(const a of[yardT<.55&&[3.7,-9.16,4.95,-9.04],almT<.55&&[3.4,-5.18,4.6,-5.06],bathT<.55&&[-5,-5.16,-4,-5.04]])if(a&&x+r>a[0]&&x-r<a[2]&&z+r>a[1]&&z-r<a[3]&&!(P.x+r>a[0]&&P.x-r<a[2]&&P.z+r>a[1]&&P.z-r<a[3]))return true;if(z>5.3&&!G.out)return true;const q=(a)=>x+r>a[0]&&x-r<a[2]&&z+r>a[1]&&z-r<a[3];if(doorT<.7&&q(doorSolid))return true;return solids.some(q)}
 function target(){if(D||view||G.paper)return null;let b=null,bs=.8;const cp=Math.cos(P.pitch),fx=-Math.sin(P.yaw)*cp,fy=Math.sin(P.pitch),fz=-Math.cos(P.yaw)*cp;for(const u of use){if(u.c&&!u.c())continue;const dx=u.p.x-P.x,dy=u.p.y-1.62,dz=u.p.z-P.z,d=Math.hypot(dx,dy,dz);if(Math.hypot(dx,dz)>u.r)continue;const s=(dx*fx+dy*fy+dz*fz)/d;if(s>bs){bs=s;b=u}}return b}
@@ -1195,9 +1262,9 @@ $('tUse').addEventListener('pointerdown',e=>{e.preventDefault();press()});for(co
 const save=()=>{try{localStorage['surtidor6-ajustes']=JSON.stringify([$('vol').value,$('sens').value,$('qual').value])}catch(e){}};
 try{const a=JSON.parse(localStorage['surtidor6-ajustes']);$('vol').value=a[0];$('sens').value=a[1];$('qual').value=a[2];volume=a[0]/100}catch(e){}
 $('vol').addEventListener('input',e=>{volume=e.target.value/100;if(AC)master.gain.value=volume;save()});$('sens').addEventListener('input',save);$('qual').onchange=()=>{setQ();save()};if($('qual').value!=='auto')setQ();
-$('play').onclick=start;for(const[b,p]of[['bA','pA'],['bC','pC']])$(b).onclick=()=>{const o=$(p).hidden;$('pA').hidden=$('pC').hidden=true;$(p).hidden=!o;$(b).setAttribute('aria-expanded',o);$(b==='bA'?'bC':'bA').setAttribute('aria-expanded',false)};$('again').onclick=start;$('resume').onclick=resume;$('quit').onclick=menu;$('toMenu').onclick=menu;
+$('play').onclick=()=>start();for(const[b,p]of[['bA','pA'],['bC','pC']])$(b).onclick=()=>{const o=$(p).hidden;$('pA').hidden=$('pC').hidden=true;$(p).hidden=!o;$(b).setAttribute('aria-expanded',o);$(b==='bA'?'bC':'bA').setAttribute('aria-expanded',false)};$('again').onclick=()=>start();$('resume').onclick=resume;$('quit').onclick=menu;$('toMenu').onclick=menu;
 window.juego={use0:null,order,stock,PRD,ready:Promise.all(loads),P,N,get G(){return G},get mode(){return mode},get D(){return D},get use(){return use},get view(){return view},get clock(){return clock},step,draw,next,sel,target,hit,cam,R,place,hold:false,setLv:n=>{lv=n;size()},setMode:m=>mode=m,set:(f)=>eval(f)};
-stain.userData.o=stainM.opacity;reset();show('menu');step(0);for(const k in ZG)for(const m of ZG[k])m.visible=true;LU.A.value.setScalar(1);LU.A2.value.setScalar(1);LU.A3.value.setScalar(1);LU.B.value.setScalar(1);MK('luz');reflejos();MK('reflejos');await Promise.all(loads);MK('gente');await calienta();MK('calienta');step(0);draw();$('play').disabled=false;$('play').textContent='Empezar turno';requestAnimationFrame(loop);
+stain.userData.o=stainM.opacity;reset();show('menu');step(0);for(const k in ZG)for(const m of ZG[k])m.visible=true;LU.A.value.setScalar(1);LU.A2.value.setScalar(1);LU.A3.value.setScalar(1);LU.B.value.setScalar(1);MK('luz');reflejos();MK('reflejos');await Promise.all(loads);MK('gente');await calienta();MK('calienta');step(0);draw();$('play').disabled=false;sigue();requestAnimationFrame(loop);
 
 MK('GAME');
 },30));
